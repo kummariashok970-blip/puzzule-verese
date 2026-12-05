@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Profile Settings')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('profile')}"></nav>
+
+<main class="container py-4 py-lg-5">
+    <div class="row g-4 justify-content-center">
+        <div class="col-lg-4">
+            <div class="pv-card p-4 text-center">
+                <div class="pv-avatar mx-auto mb-3 shadow" style="width:84px;height:84px;font-size:2rem;"
+                     th:styleappend="${loggedInUser != null} ? 'background-color:' + ${loggedInUser.avatarColor} : 'background-color:#4f46e5'"
+                     th:text="${loggedInUser != null} ? ${#strings.toUpperCase(#strings.substring(loggedInUser.username, 0, 1))} : 'U'">U</div>
+                <h4 class="fw-bold mb-1" th:text="${loggedInUser != null} ? ${loggedInUser.fullName} : 'User'">User</h4>
+                <div class="text-muted small mb-3" th:text="${loggedInUser != null} ? '@' + ${loggedInUser.username} : ''">@user</div>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 mb-3"
+                      th:text="${loggedInUser != null} ? ${loggedInUser.role.name()} : 'USER'">USER</span>
+
+                <div class="row g-2 border-top pt-3 text-center">
+                    <div class="col-4">
+                        <div class="fw-bold text-primary" th:text="${stats.totalPoints}">0</div>
+                        <div class="small text-muted">Points</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold" th:text="${stats.puzzlesSolved}">0</div>
+                        <div class="small text-muted">Solved</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold" th:text="${stats.currentRank > 0} ? '#' + ${stats.currentRank} : '-'">-</div>
+                        <div class="small text-muted">Rank</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="pv-card p-4 p-md-5">
+                <h4 class="fw-bold mb-4"><i class="bi bi-person-gear text-primary me-2"></i>Manage Profile</h4>
+
+                <div th:if="${successMessage}" class="alert alert-success small py-2" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger small py-2" th:text="${errorMessage}"></div>
+
+                <form th:action="@{/profile}" th:object="${profileRequest}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Full Name</label>
+                        <input type="text" class="form-control" th:field="*{fullName}" required>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email Address</label>
+                        <input type="email" class="form-control" th:field="*{email}" required>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Bio</label>
+                        <textarea class="form-control" rows="3" th:field="*{bio}" placeholder="Tell other challengers about yourself..."></textarea>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('bio')}" th:errors="*{bio}"></div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Avatar Accent Color</label>
+                            <input type="color" class="form-control form-control-color w-100" th:field="*{avatarColor}">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">New Password <span class="text-muted fw-normal">(leave blank to keep current)</span></label>
+                            <input type="password" class="form-control" th:field="*{newPassword}" placeholder="Min 6 characters">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-pv-primary px-4">
+                        <i class="bi bi-save me-1"></i>Save Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

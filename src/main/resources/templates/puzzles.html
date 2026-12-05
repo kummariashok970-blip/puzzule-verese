@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Puzzle Library')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('puzzles')}"></nav>
+
+<main class="container py-4 py-lg-5">
+    <!-- Header Banner -->
+    <div class="pv-hero rounded-4 p-4 p-lg-5 mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <h1 class="fw-bold mb-2">Puzzle Challenge Library</h1>
+                <p class="mb-0 text-white-75">
+                    Search by topic, filter by difficulty or category, and solve against the timer for speed bonus points.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end" th:if="${dailyPuzzle != null}">
+                <a th:href="@{/puzzles/{id}(id=${dailyPuzzle.id})}" class="btn btn-warning fw-bold rounded-pill px-4">
+                    <i class="bi bi-stars me-1"></i>Play Daily Challenge (+5 Bonus)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Filters -->
+    <form th:action="@{/puzzles}" method="get" class="pv-card p-3 p-md-4 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold text-muted">Search Puzzles</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-primary"></i></span>
+                    <input type="text" class="form-control" name="keyword" th:value="${selectedKeyword}"
+                           placeholder="Search by title or question...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-muted">Difficulty</label>
+                <select class="form-select" name="difficulty">
+                    <option value="">All Difficulties</option>
+                    <option th:each="diff : ${difficulties}"
+                            th:value="${diff}"
+                            th:text="${diff.displayName} + ' (' + ${diff.basePoints} + ' pts)'"
+                            th:selected="${selectedDifficulty == diff}">Easy</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-muted">Category</label>
+                <select class="form-select" name="categoryId">
+                    <option value="">All Categories</option>
+                    <option th:each="cat : ${categories}"
+                            th:value="${cat.id}"
+                            th:text="${cat.name}"
+                            th:selected="${selectedCategoryId == cat.id}">Category</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-pv-primary w-100">Filter</button>
+                <a th:href="@{/puzzles}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+            </div>
+        </div>
+    </form>
+
+    <!-- Results Count -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-muted small">
+            Showing <strong th:text="${#lists.size(puzzles)}">0</strong> puzzle(s)
+        </span>
+    </div>
+
+    <!-- Empty State -->
+    <div th:if="${#lists.isEmpty(puzzles)}" class="pv-card p-5 text-center">
+        <i class="bi bi-search display-4 text-muted"></i>
+        <h4 class="fw-bold mt-3">No matching puzzles found</h4>
+        <p class="text-muted">Try clearing your search keyword or switching difficulty filters.</p>
+        <a th:href="@{/puzzles}" class="btn btn-pv-primary px-4">Show All Puzzles</a>
+    </div>
+
+    <!-- Puzzle Cards Grid -->
+    <div class="row g-4" th:unless="${#lists.isEmpty(puzzles)}">
+        <div class="col-md-6 col-lg-4" th:each="puzzle : ${puzzles}">
+            <div class="pv-card pv-card-hover p-4 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <span class="badge rounded-pill px-3 py-2"
+                          th:classappend="${puzzle.difficulty.name() == 'EASY'} ? 'badge-easy' : (${puzzle.difficulty.name() == 'MEDIUM'} ? 'badge-medium' : 'badge-hard')"
+                          th:text="${puzzle.difficulty.displayName}">Easy</span>
+
+                    <div class="d-flex gap-1 flex-wrap justify-content-end">
+                        <span th:if="${puzzle.daily}" class="badge badge-daily rounded-pill px-2 py-1">
+                            <i class="bi bi-stars me-1"></i>Daily
+                        </span>
+                        <span th:if="${solvedIds.contains(puzzle.id)}" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">
+                            <i class="bi bi-check-circle-fill me-1"></i>Solved
+                        </span>
+                    </div>
+                </div>
+
+                <div class="small text-primary fw-semibold mb-1">
+                    <i class="bi me-1" th:classappend="${puzzle.category.icon}"></i>
+                    <span th:text="${puzzle.category.name}">Category</span>
+                </div>
+
+                <h5 class="fw-bold mb-2" th:text="${puzzle.title}">Puzzle Title</h5>
+                <p class="text-muted small flex-grow-1 mb-3"
+                   th:text="${#strings.abbreviate(puzzle.question, 115)}">Question snippet...</p>
+
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                    <div class="small text-muted">
+                        <span class="fw-bold text-dark" th:text="${puzzle.basePoints} + ' pts'">10 pts</span>
+                        &middot;
+                        <i class="bi bi-stopwatch"></i>
+                        <span th:text="${puzzle.timeLimitSeconds} + 's'">45s</span>
+                    </div>
+                    <a th:href="@{/puzzles/{id}(id=${puzzle.id})}"
+                       class="btn btn-sm px-3"
+                       th:classappend="${solvedIds.contains(puzzle.id)} ? 'btn-pv-outline' : 'btn-pv-primary'">
+                        <span th:text="${solvedIds.contains(puzzle.id)} ? 'Practice' : 'Solve'">Solve</span>
+                        <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

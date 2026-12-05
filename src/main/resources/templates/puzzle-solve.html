@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${puzzle.title})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('puzzles')}"></nav>
+
+<main class="container py-4 py-lg-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="mb-3">
+                <a th:href="@{/puzzles}" class="text-decoration-none fw-semibold small">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Puzzle Library
+                </a>
+            </div>
+
+            <div class="pv-card p-4 p-md-5" id="solveArena"
+                 th:data-puzzle-id="${puzzle.id}"
+                 th:data-time-limit="${puzzle.timeLimitSeconds}"
+                 th:data-attempt-token="${attemptToken != null ? attemptToken : ''}">
+
+                <!-- Meta Bar -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge rounded-pill px-3 py-2"
+                              th:classappend="${puzzle.difficulty.name() == 'EASY'} ? 'badge-easy' : (${puzzle.difficulty.name() == 'MEDIUM'} ? 'badge-medium' : 'badge-hard')"
+                              th:text="${puzzle.difficulty.displayName} + ' · ' + ${puzzle.basePoints} + ' pts'">Easy</span>
+                        <span class="badge bg-light text-primary border px-3 py-2 rounded-pill">
+                            <i class="bi me-1" th:classappend="${puzzle.category.icon}"></i>
+                            <span th:text="${puzzle.category.name}">Category</span>
+                        </span>
+                        <span th:if="${puzzle.daily}" class="badge badge-daily rounded-pill px-3 py-2">
+                            <i class="bi bi-stars me-1"></i>Daily (+5 Bonus)
+                        </span>
+                    </div>
+
+                    <div sec:authorize="isAuthenticated()" id="timerPill" class="pv-timer-pill">
+                        <i class="bi bi-stopwatch me-1"></i><span id="timerDisplay" th:text="${puzzle.timeLimitSeconds} + 's'">60s</span>
+                    </div>
+                </div>
+
+                <!-- Already Solved Notice -->
+                <div th:if="${alreadySolved}" class="alert alert-info d-flex align-items-center gap-2 small mb-4">
+                    <i class="bi bi-check-circle-fill fs-5"></i>
+                    <div>
+                        <strong>Already Solved!</strong> You have already earned points for this puzzle.
+                        You can still practice below, and 0 duplicate points will be added.
+                    </div>
+                </div>
+
+                <!-- Guest Login Prompt -->
+                <div sec:authorize="isAnonymous()" class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                    <div class="small">
+                        <i class="bi bi-lock-fill me-1"></i>
+                        <strong>Sign in to submit your answer</strong>, earn points, and appear on the Global Leaderboard.
+                    </div>
+                    <a th:href="@{/login}" class="btn btn-sm btn-pv-primary px-3">Sign In Now</a>
+                </div>
+
+                <!-- Timer Progress Bar -->
+                <div sec:authorize="isAuthenticated()" class="progress mb-4" style="height: 8px; border-radius: 99px;">
+                    <div id="timerProgress" class="progress-bar bg-primary" role="progressbar" style="width: 100%;"></div>
+                </div>
+
+                <!-- Puzzle Question -->
+                <h2 class="fw-bold mb-3" th:text="${puzzle.title}">Puzzle Title</h2>
+                <p class="fs-5 text-dark mb-4 lh-base" th:text="${puzzle.question}">Puzzle question text</p>
+
+                <!-- Options -->
+                <div class="d-flex flex-column gap-3 mb-4" id="optionsContainer">
+                    <button type="button" class="pv-option-btn" data-option="A" onclick="selectOption('A')">
+                        <span class="pv-option-letter">A</span>
+                        <span th:text="${puzzle.optionA}">Option A</span>
+                    </button>
+                    <button type="button" class="pv-option-btn" data-option="B" onclick="selectOption('B')">
+                        <span class="pv-option-letter">B</span>
+                        <span th:text="${puzzle.optionB}">Option B</span>
+                    </button>
+                    <button type="button" class="pv-option-btn" data-option="C" onclick="selectOption('C')">
+                        <span class="pv-option-letter">C</span>
+                        <span th:text="${puzzle.optionC}">Option C</span>
+                    </button>
+                    <button type="button" class="pv-option-btn" data-option="D" onclick="selectOption('D')">
+                        <span class="pv-option-letter">D</span>
+                        <span th:text="${puzzle.optionD}">Option D</span>
+                    </button>
+                </div>
+
+                <!-- Submit Action -->
+                <div sec:authorize="isAuthenticated()" class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="small text-muted">
+                        Quick answer bonus: &le;15s (+10), &le;30s (+5), &le;45s (+2)
+                    </div>
+                    <button type="button" id="submitBtn" class="btn btn-pv-primary btn-lg px-5" disabled onclick="submitPuzzleAnswer()">
+                        <i class="bi bi-check2-circle me-1"></i>Submit Answer
+                    </button>
+                </div>
+
+                <!-- Feedback Result Panel (hidden until submitted) -->
+                <div id="resultPanel" class="mt-4 d-none">
+                    <div id="resultAlert" class="p-4 rounded-4 border">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                            <h4 id="resultHeading" class="fw-bold mb-0"></h4>
+                            <span id="resultPointsBadge" class="badge fs-6 px-3 py-2 rounded-pill"></span>
+                        </div>
+                        <p id="resultMessage" class="mb-2"></p>
+                        <div class="small mb-2">
+                            <strong>Correct Answer:</strong> <span id="resultCorrectAnswer"></span>
+                        </div>
+                        <div id="resultExplanationWrap" class="small text-muted mb-3">
+                            <strong>Explanation:</strong> <span id="resultExplanation"></span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-3 small fw-semibold pt-2 border-top">
+                            <span><i class="bi bi-stopwatch me-1"></i>Time: <span id="resultTime">0</span>s</span>
+                            <span><i class="bi bi-trophy me-1 text-warning"></i>Total Score: <span id="resultTotalScore">0</span> pts</span>
+                            <span><i class="bi bi-bar-chart me-1 text-primary"></i>Global Rank: #<span id="resultRank">-</span></span>
+                            <span><i class="bi bi-fire me-1 text-danger"></i>Streak: <span id="resultStreak">0</span></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <a th:href="@{/puzzles}" class="btn btn-pv-primary px-4">Next Puzzle &rarr;</a>
+                        <a th:href="@{/dashboard}" class="btn btn-pv-outline px-4">View Dashboard</a>
+                        <a th:href="@{/leaderboard}" class="btn btn-outline-secondary px-4">Leaderboard</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script sec:authorize="isAuthenticated()">
+    const arena = document.getElementById('solveArena');
+    const puzzleId = arena.dataset.puzzleId;
+    const timeLimit = parseInt(arena.dataset.timeLimit || '60', 10);
+    const attemptToken = arena.dataset.attemptToken;
+
+    let selectedOption = null;
+    let elapsedSeconds = 0;
+    let submitted = false;
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerPill = document.getElementById('timerPill');
+    const timerProgress = document.getElementById('timerProgress');
+
+    const intervalId = setInterval(() => {
+        if (submitted) return;
+        elapsedSeconds++;
+        const remaining = Math.max(0, timeLimit - elapsedSeconds);
+        const pct = Math.max(0, Math.round((remaining / timeLimit) * 100));
+
+        timerDisplay.textContent = remaining > 0 ? `${remaining}s` : `+${elapsedSeconds - timeLimit}s`;
+        timerProgress.style.width = `${pct}%`;
+
+        if (remaining <= 10) {
+            timerPill.classList.remove('warning');
+            timerPill.classList.add('danger');
+            timerProgress.classList.remove('bg-primary', 'bg-warning');
+            timerProgress.classList.add('bg-danger');
+        } else if (remaining <= 20) {
+            timerPill.classList.add('warning');
+            timerProgress.classList.remove('bg-primary');
+            timerProgress.classList.add('bg-warning');
+        }
+    }, 1000);
+
+    function selectOption(opt) {
+        if (submitted) return;
+        selectedOption = opt;
+        document.querySelectorAll('.pv-option-btn').forEach(btn => {
+            btn.classList.toggle('selected', btn.dataset.option === opt);
+        });
+        document.getElementById('submitBtn').disabled = false;
+    }
+
+    async function submitPuzzleAnswer() {
+        if (!selectedOption || submitted) return;
+        submitted = true;
+        clearInterval(intervalId);
+
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Checking...';
+
+        try {
+            const response = await fetch(`/api/puzzles/${puzzleId}/submit`, {
+                method: 'POST',
+                headers: PuzzleVerse.getCsrfHeaders(),
+                body: JSON.stringify({
+                    selectedOption: selectedOption,
+                    clientElapsedSeconds: elapsedSeconds,
+                    attemptToken: attemptToken
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to submit answer');
+            }
+
+            renderResult(data);
+        } catch (err) {
+            submitted = false;
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Submit Answer';
+            alert(err.message);
+        }
+    }
+
+    function renderResult(data) {
+        document.querySelectorAll('.pv-option-btn').forEach(btn => {
+            btn.disabled = true;
+            const opt = btn.dataset.option;
+            if (opt === data.correctOption) {
+                btn.classList.add('correct');
+            } else if (opt === data.selectedOption && !data.correct) {
+                btn.classList.add('incorrect');
+            }
+        });
+
+        const panel = document.getElementById('resultPanel');
+        const alertBox = document.getElementById('resultAlert');
+        const heading = document.getElementById('resultHeading');
+        const badge = document.getElementById('resultPointsBadge');
+
+        panel.classList.remove('d-none');
+        if (data.correct) {
+            alertBox.className = 'p-4 rounded-4 border border-success bg-success-subtle text-success-emphasis';
+            heading.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Correct Answer!';
+            badge.className = 'badge bg-success fs-6 px-3 py-2 rounded-pill';
+            badge.textContent = `+${data.totalPointsEarned} pts`;
+        } else {
+            alertBox.className = 'p-4 rounded-4 border border-danger bg-danger-subtle text-danger-emphasis';
+            heading.innerHTML = '<i class="bi bi-x-circle-fill me-2"></i>Incorrect Answer';
+            badge.className = 'badge bg-danger fs-6 px-3 py-2 rounded-pill';
+            badge.textContent = '+0 pts';
+        }
+
+        document.getElementById('resultMessage').textContent = data.message;
+        document.getElementById('resultCorrectAnswer').textContent = `${data.correctOption}: ${data.correctOptionText}`;
+        document.getElementById('resultExplanation').textContent = data.explanation || 'No additional notes.';
+        document.getElementById('resultTime').textContent = data.timeTakenSeconds;
+        document.getElementById('resultTotalScore').textContent = data.updatedTotalPoints;
+        document.getElementById('resultRank').textContent = data.currentRank > 0 ? data.currentRank : '-';
+        document.getElementById('resultStreak').textContent = data.currentStreak;
+        document.getElementById('submitBtn').classList.add('d-none');
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('home')}"></nav>
+
+<main>
+    <!-- Hero Section -->
+    <section class="pv-hero py-5">
+        <div class="container py-lg-4 position-relative" style="z-index: 1;">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <span class="badge bg-info text-dark fw-bold px-3 py-2 rounded-pill mb-3">
+                        <i class="bi bi-lightning-charge-fill me-1"></i>Global Puzzle Challenge Platform
+                    </span>
+                    <h1 class="display-4 fw-extrabold mb-3">
+                        Sharpen Your Mind. <br>Climb the <span class="text-info">Global Ranks.</span>
+                    </h1>
+                    <p class="lead text-white-75 mb-4">
+                        Compete across Logical Reasoning, Mathematical Puzzles, Riddles, Brain Teasers, and General Knowledge.
+                        Beat the clock for speed bonuses and unlock achievement badges!
+                    </p>
+                    <div class="d-flex flex-wrap gap-3">
+                        <a th:href="@{/puzzles}" class="btn btn-info btn-lg px-4 fw-bold text-dark rounded-pill shadow">
+                            <i class="bi bi-play-fill me-1"></i>Explore Puzzles
+                        </a>
+                        <a th:href="@{/daily-challenge}" class="btn btn-outline-light btn-lg px-4 fw-semibold rounded-pill">
+                            <i class="bi bi-stars me-1 text-warning"></i>Daily Challenge
+                        </a>
+                        <a sec:authorize="isAnonymous()" th:href="@{/register}" class="btn btn-light btn-lg px-4 fw-semibold text-primary rounded-pill">
+                            Create Account
+                        </a>
+                    </div>
+
+                    <div class="row g-3 mt-4 pt-2">
+                        <div class="col-4">
+                            <div class="pv-glass-card p-3 text-center">
+                                <div class="h3 fw-bold mb-0" th:text="${totalPuzzles}">15</div>
+                                <div class="small text-white-75">Active Puzzles</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="pv-glass-card p-3 text-center">
+                                <div class="h3 fw-bold mb-0" th:text="${totalPlayers}">3</div>
+                                <div class="small text-white-75">Players Ranked</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="pv-glass-card p-3 text-center">
+                                <div class="h3 fw-bold mb-0">5</div>
+                                <div class="small text-white-75">Categories</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daily Challenge Spotlight Card -->
+                <div class="col-lg-5" th:if="${dailyPuzzle != null}">
+                    <div class="pv-glass-card p-4 shadow-lg">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill">
+                                <i class="bi bi-stars me-1"></i>Today's Daily Challenge
+                            </span>
+                            <span class="badge bg-light text-dark fw-semibold"
+                                  th:text="${dailyPuzzle.difficulty.displayName} + ' · +' + ${dailyPuzzle.basePoints} + ' pts (+5 Daily)'">
+                                Medium · +20 pts
+                            </span>
+                        </div>
+                        <h3 class="fw-bold mb-2" th:text="${dailyPuzzle.title}">Bat and Ball Classic</h3>
+                        <p class="text-white-75 mb-4" th:text="${dailyPuzzle.question}">Question preview</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="small text-white-75">
+                                <i class="bi bi-clock me-1"></i>
+                                <span th:text="${dailyPuzzle.timeLimitSeconds} + 's limit'">60s limit</span>
+                            </span>
+                            <a th:href="@{/puzzles/{id}(id=${dailyPuzzle.id})}"
+                               class="btn btn-info fw-bold text-dark rounded-pill px-4">
+                                Solve Now <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Categories Showcase -->
+    <section class="container py-5">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">Puzzle Categories</h2>
+                <p class="text-muted mb-0">Choose your favorite domain and test your problem-solving speed.</p>
+            </div>
+            <a th:href="@{/puzzles}" class="btn btn-pv-outline btn-sm px-3">View All</a>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-4" th:each="cat : ${categories}">
+                <a th:href="@{/puzzles(categoryId=${cat.id})}" class="text-decoration-none text-dark">
+                    <div class="pv-card pv-card-hover p-4 h-100">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="pv-badge-icon badge-indigo">
+                                <i class="bi" th:classappend="${cat.icon}"></i>
+                            </div>
+                            <h5 class="fw-bold mb-0" th:text="${cat.name}">Category</h5>
+                        </div>
+                        <p class="text-muted small mb-0" th:text="${cat.description}">Description</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Scoring & Top Players -->
+    <section class="container pb-5">
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="pv-card p-4 h-100">
+                    <h4 class="fw-bold mb-3"><i class="bi bi-award text-primary me-2"></i>How Scoring Works</h4>
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <span><span class="badge badge-easy me-2">Easy</span>Foundation puzzles</span>
+                            <strong class="text-success">10 Points</strong>
+                        </div>
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <span><span class="badge badge-medium me-2">Medium</span>Intermediate challenges</span>
+                            <strong class="text-primary">20 Points</strong>
+                        </div>
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <span><span class="badge badge-hard me-2">Hard</span>Expert brain benders</span>
+                            <strong style="color:#7c3aed">30 Points</strong>
+                        </div>
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-lightning-charge-fill text-warning me-2"></i>Speed Bonus (&le;15s / &le;30s / &le;45s)</span>
+                            <strong>+10 / +5 / +2 pts</strong>
+                        </div>
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-stars text-primary me-2"></i>Daily Challenge Bonus</span>
+                            <strong>+5 pts</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="pv-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="fw-bold mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Top Challengers</h4>
+                        <a th:href="@{/leaderboard}" class="small fw-semibold text-decoration-none">Full Leaderboard &rarr;</a>
+                    </div>
+                    <div th:if="${#lists.isEmpty(topPlayers)}" class="text-muted py-4 text-center">
+                        No ranked players yet. Be the first!
+                    </div>
+                    <div class="d-flex flex-column gap-3" th:unless="${#lists.isEmpty(topPlayers)}">
+                        <div th:each="entry : ${topPlayers}"
+                             class="d-flex align-items-center justify-content-between p-3 rounded-3 bg-light">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="badge rounded-pill px-3 py-2 fw-bold"
+                                      th:classappend="${entry.rank == 1} ? 'bg-warning text-dark' : (${entry.rank == 2} ? 'bg-secondary' : 'bg-primary')"
+                                      th:text="'#' + ${entry.rank}">#1</span>
+                                <span class="pv-avatar" style="width:38px;height:38px;"
+                                      th:styleappend="'background-color:' + ${entry.avatarColor}"
+                                      th:text="${#strings.toUpperCase(#strings.substring(entry.username, 0, 1))}">A</span>
+                                <div>
+                                    <div class="fw-bold" th:text="${entry.fullName}">Player</div>
+                                    <div class="small text-muted" th:text="'@' + ${entry.username} + ' · ' + ${entry.puzzlesSolved} + ' solved'">@alex</div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-primary h5 mb-0" th:text="${entry.totalPoints} + ' pts'">125 pts</div>
+                                <div class="small text-muted" th:text="${entry.accuracy} + '% acc'">80% acc</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
